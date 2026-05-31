@@ -1,14 +1,17 @@
-import React, { createContext, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from './hooks/useVoterAuth';
 import { AdminProtectedRoutes } from './hooks/useAdminAuth';
 import {VoterMgmProtectedRoutes} from "./hooks/useVoterMgmAuth"
-
+import { VotingProvider } from "./context/VotingContext";
 
 import VoterStatusListing from "./page/list/ListPage";
 
+import { SetupWizard } from './page/Managment/SetupWizard';
+
 // Voter Pages
 import { EnterTheIdNumber } from "./page/Voter/EnterTheIdNumber";
+import { VoteByName } from "./page/Voter/VoteByName";
 import { ChoosePositionBeforeVoting } from "./page/Voter/ChoosePositionBeforeVoting";
 import { ChoosePositionAfterVoting } from "./page/Voter/ChoosePositionAfterVoting";
 import { VoteSuccess } from "./page/Voter/VoteSuccess";
@@ -29,33 +32,81 @@ import { VoterMangmentLogin } from "./page/VoterManager/VoterMangmentLogin";
 import VoterList  from "./page/VoterManager/VoterList";
 import VoterForm  from "./page/VoterManager/VoterForm"; 
 
-// Your existing Candidate interface + VotingContext
-export interface Candidate {
-  _id: string;
-  full_Name: string;
-  image: string;
-}
 
-interface VotingContextType {
-  completedPositions: Set<string>;
-  votes: Record<string, Candidate>;
-  setCompletedPositions: React.Dispatch<React.SetStateAction<Set<string>>>;
-  setVotes: React.Dispatch<React.SetStateAction<Record<string, Candidate>>>;
-}
+import { ThemeProvider } from "./context/ThemeContext";
 
-export const VotingContext = createContext<VotingContextType>({
-  completedPositions: new Set(),
-  votes: {},
-  setCompletedPositions: () => {},
-  setVotes: () => {},
-});
 
+
+
+
+// App Setup State Type
+type AppState = 'loading' | 'setup' | 'ready';
+ 
 const App = () => {
-  const [completedPositions, setCompletedPositions] = useState<Set<string>>(new Set());
-  const [votes, setVotes] = useState<Record<string, Candidate>>({});
+  const [appState, setAppState] = useState<AppState>('loading');
+  const [orgId, setOrgId] = useState<string | null>(null);
+ 
+  // Check if setup is complete on app load
+  useEffect(() => {
+    checkSetupStatus();
+  }, []);
+ 
+  const checkSetupStatus = async () => {
+    try {
+      // Try to fetch organizations from backend
+      const response = await fetch('http://localhost:8080/api/organizations');
+      
+      if (response.ok) {
+        const data = await response.json();
+        
+        // If organizations exist, setup is complete
+        if (data.total && data.total > 0) {
+          setOrgId(data.organizations[0].id);
+          setAppState('ready');
+        } else {
+          // No organizations, show setup wizard
+          setAppState('setup');
+        }
+      } else {
+        // If endpoint doesn't exist, assume setup needed
+        setAppState('setup');
+      }
+    } catch (error) {
+      console.error('Error checking setup status:', error);
+      // Default to setup if we can't check
+      setAppState('setup');
+    }
+  };
+ 
+  const handleSetupComplete = (newOrgId: string) => {
+    setOrgId(newOrgId);
+    setAppState('ready');
+    // Optionally redirect after a short delay
+    setTimeout(() => {
+      window.location.href = '/admin';
+    }, 1500);
+  };
+ 
+  // Loading state
+  if (appState === 'loading') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="animate-spin h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto" />
+          <p className="text-white text-lg font-medium">Loading application...</p>
+        </div>
+      </div>
+    );
+  }
+ 
+  // Setup state - show wizard
+  if (appState === 'setup') {
+    return <SetupWizard onComplete={handleSetupComplete} />;
+  }
 
   return (
-    <VotingContext.Provider value={{ completedPositions, votes, setCompletedPositions, setVotes }}>
+    <ThemeProvider>
+     <VotingProvider>
       <Router>
         <Routes>
           {/* ✅ PUBLIC ROUTES */}
@@ -67,7 +118,8 @@ const App = () => {
 
             {/* ✅ VOTER PROTECTED ROUTES - FIXED */}
             <Route path="/voter" element={<ProtectedRoute />}>
-            <Route index element={<Navigate to="/positions" replace />} />
+           <Route index element={<Navigate to="positions" replace />} />
+            <Route path="vote-by-name" element={<VoteByName/>} />
             <Route path="positions" element={<ChoosePositionBeforeVoting />} />
             <Route path="vote/:position" element={<ChoosePositionAfterVoting />} />
             <Route path="success" element={<VoteSuccess />} />
@@ -102,7 +154,8 @@ const App = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
-    </VotingContext.Provider>
+      </VotingProvider>
+      </ThemeProvider>  
   );
 };
 

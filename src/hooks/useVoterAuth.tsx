@@ -39,7 +39,7 @@ export const useAuth = () => {
 // Protected Route Component
 export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
   const { isAuthenticated, isLoading, hasVoted, logout } = useAuth();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  /*const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 
   const resetTimer = () => {
@@ -49,7 +49,7 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
       logout();
     }, INACTIVITY_LIMIT);
   };
-
+  */
 
   if (isLoading) {
     return <div className="flex items-center justify-center min-h-screen" > جاري التحميل...</div>;

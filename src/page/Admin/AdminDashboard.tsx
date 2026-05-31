@@ -66,6 +66,18 @@ export const AdminDashboard = () => {
     fetchResults();
   }, [])
   
+
+ const handleResetSetup = async () => {
+  if (!window.confirm('⚠️ هل أنت متأكد؟ سيتم حذف إعدادات المنظمة والعودة لإعداد النظام من البداية!')) return;
+
+  try {
+    await adminApi.resetSetup(); // ✅ uses auth headers automatically
+    localStorage.clear();
+    window.location.href = '/';
+  } catch (err: any) {
+    alert(err.message);
+  }
+};
   
 const handleStartVoting = async () => {
     if (!window.confirm('⚠️ هل أنت متأكد؟ سيتم مسح جميع الأصوات الحالية وبدء دورة جديدة!')) return;
@@ -362,8 +374,13 @@ const handleGoToVoterReport2 = async () => {
               </div>
             </div>
             <div className="mt-6 bg-gray-50 rounded-lg p-4">
-              <p className="text-gray-600 text-right">أقل سن مسموح للتصويت</p>
-              <p className="text-sm text-gray-500 text-right mt-1">يحدد الحد الأدنى للعمر المسموح للمشاركين في العملية الانتخابية</p>
+              <button
+              onClick={handleResetSetup}
+               className="w-full flex items-center gap-3 px-4 py-3 text-red-700 hover:bg-red-100 rounded-lg transition-colors mt-4"
+              >
+             <Settings className="w-5 h-5" />
+              <span>إعادة الإعداد</span>
+              </button>
             </div>
           </div>
         </div>

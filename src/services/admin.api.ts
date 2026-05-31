@@ -1,4 +1,4 @@
-const API_BASE = 'http://192.168.100.222:8080/api';
+const API_BASE = 'http://localhost:8080/api';
 
 export interface AdminLoginRequest {
   username: string;
@@ -360,6 +360,20 @@ getElectionStatus: async (): Promise<SystemSettings> => {
     if (!res.ok) throw await handleError(res);
     return res.json();
   },
+
+
+
+  // Add inside the adminApi object, at the end before the closing };
+
+resetSetup: async (): Promise<{ message: string }> => {
+  const res = await fetch(`${API_BASE}/admin/reset`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+
+  if (!res.ok) throw await handleError(res);
+  return res.json();
+},
 
 
 };

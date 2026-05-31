@@ -9,7 +9,7 @@ export const generateMatamReport = async (results: any, candidates: any[]) => {
     <html lang="ar" dir="rtl">
       <head>
         <meta charset="UTF-8">
-        <title>تقرير نتائج مأتم السنابس</title>
+        <title>تقرير نتائج</title>
         <style>
           body {
             font-family: 'Amiri', 'Scheherazade', serif;
@@ -43,7 +43,7 @@ export const generateMatamReport = async (results: any, candidates: any[]) => {
         <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
       </head>
       <body>
-        <h1>النتائج النهائية لانتخابات مأتم السنابس</h1>
+        <h1>النتائج النهائية لانتخاباتس</h1>
         <p><strong>التاريخ:</strong> ${dateStr}</p>
         <p><strong>الناخبين المسجلين:</strong> ${results.total_users || 0} | 
            <strong>أصوات صحيحة:</strong> ${results.total_votes || 0}</p>
@@ -76,7 +76,7 @@ export const generateMatamReport = async (results: any, candidates: any[]) => {
         </table>
 
         <div class="footer">
-          <p>تم توليد هذا التقرير آليًا بواسطة نظام مأتم السنابس</p>
+          <p>تم توليد هذا التقرير آليًا بواسطة نظام</p>
         </div>
 
         <script>

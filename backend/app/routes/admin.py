@@ -171,29 +171,39 @@ async def create_candidate(
 
 @router.delete("/candidates/delete/{candidate_id}")
 async def delete_candidate(
-    candidate_id: str, 
+    candidate_id: str,
     db: Any = Depends(get_database),
     current_admin: dict = Depends(get_admin)
 ):
-    # 1. Get candidate to know their position before they are gone
-    candidate = await db.candidates.find_one({"_id": ObjectId(candidate_id)})
+    from bson.errors import InvalidId
+
+    # 1. Validate ObjectId format
+    try:
+        oid = ObjectId(candidate_id)
+    except InvalidId:
+        raise HTTPException(status_code=400, detail="معرف المرشح غير صالح")
+
+    # 2. Get candidate before deleting
+    candidate = await db.candidates.find_one({"_id": oid})
     if not candidate:
         raise HTTPException(status_code=404, detail="المرشح غير موجود")
-    
+
     pos_name = candidate.get("positionName")
 
-   # 2. Delete the candidate
-    await db.candidates.delete_one({"_id": ObjectId(candidate_id)})
+    # 3. Delete the candidate
+    await db.candidates.delete_one({"_id": oid})
 
-# 3. Check how many are left using count (faster than fetching the list)
+    # 4. count_documents returns an int — use it directly
     remaining_count = await db.candidates.count_documents({"positionName": pos_name})
 
-    # 4. إذا تبقى مرشح واحد فقط، نحدث حالته إلى 'single'
-    if len(remaining_count) == 1:
-        await db.candidates.update_one(
-            {"_id": remaining_count[0]["_id"]},
-            {"$set": {"positionStatus": "single"}}
-        )
+    # 5. If only one remains, fetch it and update its status to single
+    if remaining_count == 1:
+        remaining = await db.candidates.find_one({"positionName": pos_name})
+        if remaining:
+            await db.candidates.update_one(
+                {"_id": remaining["_id"]},
+                {"$set": {"positionStatus": "single"}}
+            )
 
     return {"message": "تم حذف المرشح وتحديث حالات المناصب بنجاح"}
 
@@ -451,3 +461,14 @@ async def update_staff_member(
     updated = await db.voter_mangment.find_one({"_id": ObjectId(staff_id)})
     return VoterManagementResponse.model_validate(updated)
 
+
+
+@router.delete("/reset")
+async def reset_organization(
+    db: Any = Depends(get_database),
+    current_admin: dict = Depends(get_admin)
+):
+    await db.organizations.delete_many({})
+    await db.admin.delete_many({})
+    #await db.settings.delete_many({})
+    return {"message": "تم حذف إعدادات المنظمة بنجاح"}

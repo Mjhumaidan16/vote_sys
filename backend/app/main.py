@@ -5,7 +5,7 @@ import os
 from fastapi.responses import JSONResponse
 
 from .services.database import connect_to_mongo, close_mongo_connection
-from .routes import auth, voter, voterMangment, admin
+from .routes import auth, voter, voterMangment, admin , organization
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,6 +45,7 @@ app.include_router(auth.router)
 app.include_router(voter.router)
 app.include_router(voterMangment.router)
 app.include_router(admin.router)
+app.include_router(organization.router)
 
 @app.get("/")
 async def root():

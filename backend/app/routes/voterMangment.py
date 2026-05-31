@@ -57,7 +57,37 @@ async def register_voter(voter_data: VoterCreate, db: Any = Depends(get_database
     if existing:
         raise HTTPException(status_code=400, detail="الناخب مسجل بالفعل")
 
+
+    # Get organization settings
+    organization = await db.organizations.find_one()
+
+    min_age = 18
+
+    if organization:
+        min_age = organization.get("min_age", 18)
+
+    # Calculate age from CPR
+    calculated_age = calculate_age_from_cpr(
+        voter_data.voter_id
+    )
+
+    if calculated_age is None:
+        raise HTTPException(
+            status_code=400,
+            detail="رقم الهوية غير صالح"
+        )
+
+    # Enforce minimum age
+    if calculated_age < min_age:
+        raise HTTPException(
+            status_code=400,
+            detail=f"العمر أقل من الحد المطلوب ({min_age})"
+        )
+
+
     doc = voter_data.model_dump(by_alias=True)
+     # Force real calculated age
+    doc["Age"] = calculated_age
     doc["isEligible"] = True      # staff-created voters are eligible
     doc["hasVoted"] = False
     doc["created_at"] = datetime.now()
@@ -86,6 +116,14 @@ async def update_voter(
     if not existing:
         raise HTTPException(status_code=404, detail="الناخب غير موجود")
 
+     # Get organization settings
+    organization = await db.organizations.find_one()
+
+    min_age = 18
+
+    if organization:
+        min_age = organization.get("min_age", 18)
+
     # 1. Start with eligibility
     update_data = {"isEligible": True}
 
@@ -103,7 +141,20 @@ async def update_voter(
             raise HTTPException(status_code=409, detail="رقم الهوية مستخدم بالفعل")
         
         # Use your age function from earlier
-        update_data["Age"] = calculate_age_from_cpr(update_data["VoterId"])
+            # Calculate age
+        calculated_age = calculate_age_from_cpr(
+            update_data["VoterId"]
+        )
+
+           # Enforce minimum age
+        if calculated_age < min_age:
+            raise HTTPException(
+                status_code=400,
+                detail=f"العمر أقل من الحد المطلوب ({min_age})"
+            )
+        
+            # Save recalculated age
+        update_data["Age"] = calculated_age
 
     # 4. Update
     await db.voters.update_one({"_id": existing["_id"]}, {"$set": update_data})
@@ -187,3 +238,17 @@ async def check_voter_exists(
     return {"exists": True if voter else False}
 
 
+@router.get("/organization/min-age")
+async def get_minimum_age(
+    db: Any = Depends(get_database)
+):
+    organization = await db.organizations.find_one()
+
+    if not organization:
+        return {
+            "min_age": 18
+        }
+
+    return {
+        "min_age": organization.get("min_age", 18)
+    }

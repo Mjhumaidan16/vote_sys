@@ -4,22 +4,23 @@ from datetime import datetime
 from pydantic.functional_validators import BeforeValidator
 
 
-ValidPositions = Literal[
-    "رئيس مجلس الإدارة",    
-    "نائب رئيس مجلس الإدارة",
-    "أمين السر",
-    "الأمين المالي",
-    "مدير المأتم",
-    "منسق اللجان الفاعلة",
-    "منسق اللجان الداعمة",
-]
+#ValidPositions = Literal[
+#    "رئيس مجلس الإدارة",    
+ #   "نائب رئيس مجلس الإدارة",
+ #   "أمين السر",
+ #   "الأمين المالي",
+ #   "مدير المأتم",
+ #   "منسق اللجان الفاعلة",
+ #   "منسق اللجان الداعمة",
+#]
 
 PyObjectId = Annotated[str, BeforeValidator(str)]
 
 
 class CandidateBase(BaseModel):
     full_name: str = Field(..., alias="full_Name")
-    position_name: ValidPositions = Field(..., alias="positionName")
+    #position_name: ValidPositions = Field(..., alias="positionName")
+    position_name: str = Field(..., alias="positionName")
     qualifications: Optional[str] = None
     mobile: Optional[str] = None
     image: str
@@ -45,7 +46,7 @@ class CandidateCreate(CandidateBase):
 
 class CandidateUpdate(BaseModel):
     full_name: str = Field(..., alias="full_Name")
-    position_name: ValidPositions = Field(..., alias="positionName")
+    position_name: str = Field(..., alias="positionName")
     qualifications: Optional[str] = None
     mobile: Optional[str] = None
     image: str

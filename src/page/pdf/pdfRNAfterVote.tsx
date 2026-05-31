@@ -44,7 +44,7 @@ const ElectionReport2: React.FC<ElectionReportProps> = ({ results }) => {
             <br></br>من ٣:١٥م إلى ٥:١٥م
           </h1>
 
-          <h2 className="subtitle">مأتم السنابس للدورة 1447-1450هـ</h2>
+          <h2 className="subtitle"> للدورة 1447-1450هـ</h2>
 
           <div className="topRight">{dateStr}</div>
 
@@ -57,12 +57,20 @@ const ElectionReport2: React.FC<ElectionReportProps> = ({ results }) => {
           </div>
 
 
-           <div className="footer-signature">
-            <br></br>
-            <p>اسم و توقيع اللجنة المشرفة</p>
-            <br></br>
-             <p>-----------------------------</p>
-          </div>
+         {/* ✅ UPDATED SIGNATURE SECTION */}
+          <div className="signatures-row">
+            <div className="footer-signature">
+              <p>اسم و توقيع اللجنة المشرفة</p>
+              <br />
+              <p>-----------------------------</p>
+            </div>
+            
+            <div className="sig-left">
+              <p>عن مجلس الأمناء</p>
+              <br />
+              <p>-----------------------------</p>
+            </div>
+            </div>
         </div>
         
       </div>
@@ -130,6 +138,21 @@ const ElectionReport2: React.FC<ElectionReportProps> = ({ results }) => {
           /* ✅ MOVED TEXT DOWN: Increased from 45mm to 65mm */
           padding: 65mm 20mm 20mm 20mm; 
         }
+        /* ✅ NEW FLEXBOX STYLING FOR ALIGNMENT */
+        .signatures-row {
+          display: flex;
+          justify-content: space-between; /* Pushes one to right, one to left */
+          align-items: flex-start;
+          margin-top: 50px; /* Space from the vote summary */
+          width: 100%;
+        }
+
+        .footer-signature, .sig-left {
+          flex: 1; /* Gives equal width */
+        }
+
+        .footer-signature { text-align: right; }
+        .sig-left { text-align: left; }
 
         .title { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 5px; }
         .subtitle { text-align: center; font-size: 18px; margin-bottom: 30px; }

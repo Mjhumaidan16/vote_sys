@@ -24,6 +24,7 @@ export default function VoterForm() {
   const [originalData, setOriginalData] = useState<any>(null);
   const [isIdTaken, setIsIdTaken] = useState(false);
   const [checkingId, setCheckingId] = useState(false);
+  const [minimumAge, setMinimumAge] = useState(18);
 
   // Load voter for edit mode
   useEffect(() => {
@@ -43,6 +44,20 @@ export default function VoterForm() {
     }
   }, [voterId, isEditMode]);
 
+
+  useEffect(() => {
+  const loadMinAge = async () => {
+    try {
+      const res = await voterMgmApi.getMinimumAge();
+      setMinimumAge(res.min_age || 18);
+    } catch (err) {
+      console.error("Failed to load minimum age", err);
+    }
+  };
+
+  loadMinAge();
+  }, []);
+
   // Calculate age + validate CPR
   useEffect(() => {
     if (formData.voter_id && formData.voter_id.length === 9) {
@@ -50,8 +65,8 @@ export default function VoterForm() {
       setCalculatedAge(result.age);
       setCprError(result.error || '');
 
-      //this will only show for validly calculated ages under 17.5
-      if (result.age !== null && result.age < 17.5) {
+      //this will only show for validly calculated ages under
+      if (result.age !== null && result.age < minimumAge) {
         setShowAgeWarning(true);
     } else {
       setShowAgeWarning(false);
@@ -154,7 +169,7 @@ return { age: parseFloat(ageInYears.toFixed(2)), error: '' };
       return;
     }
 
-    if (calculatedAge !== null && calculatedAge < 17.5) {
+    if (calculatedAge !== null && calculatedAge < minimumAge) {
       alert('العمر أقل من 17.5 سنة - غير مؤهل للتصويت');
       return;
     }
@@ -241,7 +256,7 @@ try {
         }
       }
       
-      if (result.age !== null && result.age < 17.5) {
+      if (result.age !== null && result.age < minimumAge) {
         setShowAgeWarning(true);
       }
     } else {
@@ -292,7 +307,7 @@ try {
     placeholder="YYMMNNNNC (مثال: 950312345)"
     className={`w-full px-6 py-4 rounded-lg text-right text-lg focus:outline-none focus:ring-2 transition-all duration-200 ${
       formData.voter_id.length === 9 
-        ? calculatedAge !== null && calculatedAge >= 17.5
+        ? calculatedAge !== null && calculatedAge >= minimumAge
           ? 'bg-green-50 border-2 border-green-400 ring-green-400 ring-offset-2' 
           : 'bg-red-50 border-2 border-red-400 ring-red-400 ring-offset-2'
         : 'bg-[#c9a677] bg-opacity-40 focus:ring-[#c9a677]'
@@ -315,12 +330,12 @@ try {
     {/* Age Badge */}
     <div className="text-right">
       <span className={`px-4 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-2 shadow-sm ${
-        calculatedAge !== null && calculatedAge >= 17.5 && !isIdTaken
+        calculatedAge !== null && calculatedAge >= minimumAge && !isIdTaken
           ? 'bg-green-100 text-green-800 border-2 border-green-200' 
           : 'bg-red-100 text-red-800 border-2 border-red-200'
       }`}>
         {checkingId ? 'جاري فحص قاعدة البيانات...' : `العمر: ${calculatedAge?.toFixed(1)} سنة`}
-        {calculatedAge !== null && calculatedAge < 17.5 && (
+        {calculatedAge !== null && calculatedAge < minimumAge && (
           <span className="text-xs bg-red-200 px-2 py-1 rounded-full font-bold">غير مؤهل</span>
         )}
       </span>
@@ -411,7 +426,7 @@ try {
         <footer className="text-center text-gray-600 mt-8">نظام التصويت الإلكتروني، جميع الحقوق محفوظة.</footer>
       </div>
 
-      <AgeWarningModal isOpen={showAgeWarning} onClose={() => setShowAgeWarning(false)} />
+     <AgeWarningModal isOpen={showAgeWarning} onClose={() => setShowAgeWarning(false)} minimumAge={minimumAge}/>
     </div>
   );
 }

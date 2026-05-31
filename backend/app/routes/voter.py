@@ -4,24 +4,45 @@ import hashlib
 from datetime import datetime, timezone
 from ..models.votes import VoteCreate,VoteChoice
 from ..services.database import get_database
-from ..models.candidate import CandidateResponse, ValidPositions
+from ..models.candidate import CandidateResponse
 
 router = APIRouter(prefix="/api/voter", tags=["voter"])
 
 
+@router.get("/election-mode")
+async def get_election_mode(db: Any = Depends(get_database)):
+    org = await db.organizations.find_one()
+    if not org:
+        raise HTTPException(status_code=404, detail="لم يتم إعداد المنظمة")
+    
+    return {
+        "candidate_rule": org.get("candidate_rule", "by_position"),
+        "max_selections": org.get("max_selections"),
+        "positions": org.get("positions", []),
+    }
+
 # 1. جلب المرشحين حسب المنصب
 @router.get("/candidates", response_model=List[CandidateResponse])
 async def get_candidates(
-    position: Optional[ValidPositions] = Query(None),
+       position: Optional[str] = Query(None),
     db: Any = Depends(get_database)
 ):
-    query = {"positionStatus": "multiple"}  # مرشحين نشطين فقط
+    query = {"positionStatus": "multiple"} # مرشحين نشطين فقط
     if position:
         query["positionName"] = position
     
     candidates = await db.candidates.find(query).sort("full_Name", 1).to_list(50)
-    return candidates
+    return [CandidateResponse(**c) for c in candidates]
 
+
+@router.get("/positions")
+async def get_positions(db: Any = Depends(get_database)):
+    org = await db.organizations.find_one()
+
+    if not org:
+        return []
+
+    return org.get("positions", [])
 
 @router.post("/cast-vote")
 async def cast_vote(vote: VoteCreate, db: Any = Depends(get_database)):

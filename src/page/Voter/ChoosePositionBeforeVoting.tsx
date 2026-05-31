@@ -5,14 +5,14 @@ import { Card, CardContent } from "../../components/card";
 import { Check, Trophy, FileText, Users, Building2, Users2 } from "lucide-react";
 import { useActivePositions } from "../../hooks/useCandidates";
 import { votesAPI } from "../../services/voter.api";  
-import { VotingContext } from "../../App";
+import { useVotingContext } from "../../context/VotingContext";
 import React from "react";
 
 
 interface PositionCardData {
   id: string;
   nameAr: string;           // Position display name
-  position_name: string;    // Backend lookup key
+  positionName: string;    // Backend lookup key
   icon: React.ReactNode;
 }
 
@@ -45,7 +45,7 @@ const PositionCard = ({
 
   // Define the ID used for "None of the above"
   const NONE_SELECTION_ID = "none_of_the_above"; 
-  const isNoneSelected = selectedCandidate?._id === NONE_SELECTION_ID;
+  const isNoneSelected = selectedCandidate?.id === NONE_SELECTION_ID;
 
   return (
     <button onClick={onClick} className="relative text-left transition-all hover:shadow-lg w-full h-full">
@@ -112,7 +112,7 @@ export const ChoosePositionBeforeVoting = (): JSX.Element => {
   const navigate = useNavigate();
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   // const [isSubmitting, setIsSubmitting] = useState(false);
- const { votes, completedPositions, setVotes, setCompletedPositions } = React.useContext(VotingContext);
+ const { votes, completedPositions, setVote, clearCompleted } = useVotingContext();
 
   // ✅ جلب المناصب النشطة (position_status="multiple") من Backend
   const { positions, loading, error } = useActivePositions();
@@ -135,26 +135,23 @@ export const ChoosePositionBeforeVoting = (): JSX.Element => {
       VoterId: voterId,
       choices: Object.entries(votes).map(([positionName, candidate]: [string, any]) => ({
         positionName,
-        candidateId: candidate._id  // Backend expects candidate._id
+        candidateId: candidate.id  // Backend expects candidate._id
      }))
     };
 
+ 
     try {
       setIsConfirmModalOpen(false);
-      await votesAPI.submit(voteData);  // SINGLE backend call with ALL votes
-      setVotes({});  // Reset context
-      setCompletedPositions(new Set());
+
+      await votesAPI.submit(voteData);
+
+      clearCompleted();
       navigate("/voter/success");
-    }catch (error: any) {
-    // ✅ FIXED: Proper error display
-    setIsConfirmModalOpen(false);
-    const errorMsg = error instanceof Error 
-      ? error.message 
-      : JSON.stringify(error, null, 2);
-    
-    console.error('❌ Submit failed:', error);
-    alert('خطأ في إرسال الأصوات: ' + errorMsg);
-  }}
+    } catch (err) {
+      console.error(err);
+      alert("فشل إرسال التصويت");
+    }
+  };
   
   if (loading) {
     return <div className="flex items-center justify-center min-h-screen">جاري التحميل...</div>;
@@ -204,7 +201,7 @@ export const ChoosePositionBeforeVoting = (): JSX.Element => {
                 position={{
                   id: position.id,
                   nameAr: position.position_name,           // ✅ Display name
-                  position_name: position.position_name, 
+                  positionName: position.position_name, 
                   icon: positionIcons[position.position_name] || <Users2 className="w-12 h-12 text-[#d7b08e]" />
                 }}
                 isCompleted={completedPositions.has(position.position_name)}

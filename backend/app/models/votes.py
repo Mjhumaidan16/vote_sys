@@ -2,13 +2,12 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Annotated, Literal, List
 from datetime import datetime
 from pydantic.functional_validators import BeforeValidator
-from app.models.candidate import ValidPositions
 
 PyObjectId = Annotated[str, BeforeValidator(str)]
 
 # --- VOTE MODELS (Anonymous Source of Truth) ---
 class VoteChoice(BaseModel):
-    position_name: ValidPositions = Field(..., alias="positionName")  # e.g., "رئيس مجلس الاداره"
+    position_name: str = Field(..., alias="positionName")  # e.g., "رئيس مجلس الاداره"
     candidate_Id: str =  Field(..., alias="candidateId")    # The MongoDB _id of the candidate
 
 class VoteCreate(BaseModel):

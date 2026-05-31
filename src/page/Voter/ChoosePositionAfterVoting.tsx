@@ -5,7 +5,8 @@ import { Card, CardContent } from "../../components/card";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useCandidatesByPosition } from "../../hooks/useCandidates";
 import { useVoting } from "../../hooks/useVoting";
-import { VotingContext } from "../../App"; 
+import { useVotingContext } from "../../context/VotingContext"
+import type { Candidate } from "../../services/voter.api";
 import React from "react";
 
 export const ChoosePositionAfterVoting = (): JSX.Element => {
@@ -19,7 +20,7 @@ export const ChoosePositionAfterVoting = (): JSX.Element => {
   
   // ✅ Voting hook
   const { selectedCandidate, isSubmitting, selectCandidate } = useVoting(voterId, decodeURIComponent(position || ''));
-  const { setVotes, setCompletedPositions } = React.useContext(VotingContext);
+  const { setVote } = useVotingContext();
 
   //for not choicing any candidate
   const NONE_SELECTION_ID = "none_of_the_above";
@@ -27,33 +28,34 @@ export const ChoosePositionAfterVoting = (): JSX.Element => {
 
     //The Execution Function (Standalone)
   const finalizeVote = () => {
-    let chosen;
-    
-    if (selectedCandidate === NONE_SELECTION_ID) {
-      chosen = { 
-        _id: NONE_SELECTION_ID, 
-        full_Name: "ممتنع (لا أحد)", 
-        image: "/none-icon.png" 
-      };
-    } else {
-      chosen = candidates.find(c => c._id === selectedCandidate);
-    }
+  let chosen: Candidate;
 
-    if (chosen) {
-      // Save to Context
-      setVotes(prev => ({ ...prev, [decodedPosition]: chosen }));
-      
-      // Mark Position as Green/Complete
-      setCompletedPositions(prev => {
-        const next = new Set(prev);
-        next.add(decodedPosition);
-        return next;
-      });
-    }
-    
-    // Navigate back to the list
-    navigate("/voter/positions");
-  };
+  if (selectedCandidate === NONE_SELECTION_ID) {
+    chosen = {
+      _id: NONE_SELECTION_ID,
+      full_Name: "ممتنع (لا أحد)",
+      image: "/none-icon.png",
+      positionName: decodedPosition,
+      positionStatus: "multiple" as const,
+    };
+  } else {
+    const found = candidates.find(c => c._id === selectedCandidate);
+
+    if (!found) return;
+
+    chosen = {
+      _id: found._id,
+      full_Name: found.full_Name,
+      image: found.image,
+      positionName: found.positionName,
+      positionStatus: found.positionStatus as "multiple" | "single"
+    };
+  }
+
+  setVote(decodedPosition, chosen);
+
+  navigate("/voter/positions");
+};
 
   const handleConfirmVote = async () => {
   if (selectedCandidate === NONE_SELECTION_ID) {

@@ -1,12 +1,12 @@
-const API_BASE = 'http://192.168.100.222:8080/api'; // تأكد من المنفذ الصحيح لـ FastAPI
+const API_BASE = 'http://localhost:8080/api'; // تأكد من المنفذ الصحيح لـ FastAPI
 
 
 export interface Candidate {
-  id: string;
+  _id: string;
   full_Name: string;
   image: string;
-  position_name: string;
-  position_status: 'multiple' | 'single';
+  positionName: string;
+  positionStatus: 'multiple' | 'single';
 }
 
 export const authApi = {
@@ -17,28 +17,41 @@ export const authApi = {
       body: JSON.stringify({ VoterId: voterId }),
     });
 
-    localStorage.clear();
   const data = await res.json().catch(() => ({}));
-
-     if (res.status === 403 && data.detail?.includes("hasVoted")) {
-      throw new Error("لقد قمت بالتصويت مسبقاً. شكراً لمشاركتك!");
-    }
-    if (res.status === 403) {
-      const errorData = await res.json();
-      throw new Error(errorData.detail || "أنت غير مسجل أو غير مؤهل للتصويت");
-    }
+if (res.status === 403 && data.detail?.includes("hasVoted")) {
+  throw new Error("لقد قمت بالتصويت مسبقاً. شكراً لمشاركتك!");
+}
+if (res.status === 403) {
+  throw new Error(data.detail || "أنت غير مسجل أو غير مؤهل للتصويت");
+}
 
     if (!res.ok) throw new Error("فشل في عملية التحقق");
     
- 
+  
+    localStorage.clear();
     localStorage.setItem('voter_id', voterId);  // VoterId
     localStorage.setItem('auth_token', data.access_token);
     localStorage.setItem('user_role', data.role);
+    localStorage.setItem('election_mode', data.election_mode ?? 'by_position');
     return data;
   },
 };
 
 
+export const orgApi = {
+  getElectionMode: async (): Promise<{
+    candidate_rule: 'by_position' | 'by_name';
+    max_selections: number | null;
+    positions: string[];
+  }> => {
+    const res = await fetch(`${API_BASE}/voter/election-mode`);
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || "فشل في جلب إعدادات الانتخابات");
+    }
+    return res.json();
+  }
+};
 
 // ✅ candidatesAPI - جلب مرشحين position_status="multiple" فقط
 export const candidatesAPI = {
@@ -49,7 +62,7 @@ export const candidatesAPI = {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.detail || "فشل في جلب المناصب النشطة");
     }
-    return res.json();
+    return res.json() as Promise<Candidate[]>;
   },
 
   // جلب مرشحين منصب معين (position_status="multiple" فقط)
@@ -59,9 +72,11 @@ export const candidatesAPI = {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.detail || "فشل في جلب مرشحي المنصب");
     }
-    return res.json();
+    return res.json() as Promise<Candidate[]>;
   }
 };
+
+
 
 
 export const votesAPI = {
@@ -110,4 +125,6 @@ export const votesAPI = {
     
     return result;
   }
+
+
 };

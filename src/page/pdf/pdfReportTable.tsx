@@ -71,7 +71,7 @@ const ElectionReport: React.FC<ElectionReportProps> = ({ results }) => {
             <h1 className="title">
               النتائج النهائية لانتخابات مجلس الإدارة
             </h1>
-            <h2 className="subtitle">مأتم السنابس للدورة 1447-1450هـ</h2>
+            <h2 className="subtitle"> للدورة 1447-1450هـ</h2>
             <div className="topRight">{dateStr}</div>
           </div>
 

@@ -1,6 +1,4 @@
-import { promises } from "node:dns";
-
-const API_BASE = 'http://192.168.100.222:8080/api';
+const API_BASE = 'http://localhost:8080/api';
 
 export interface VoterMgmLoginRequest {
   username: string;
@@ -172,6 +170,16 @@ getVoterById: async (voterId: string): Promise<Voter> => {
   };
 },
 
+
+getMinimumAge: async (): Promise<{ min_age: number }> => {
+  const res = await fetch(`${API_BASE}/staff/organization/min-age`, {
+    headers: getAuthHeaders(),
+  });
+
+  if (!res.ok) return handleError(res);
+
+  return res.json();
+},
 
 
   // GET /api/staff/results

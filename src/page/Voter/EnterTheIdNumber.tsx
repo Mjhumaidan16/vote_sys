@@ -3,13 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../../components/button";
 import { Card, CardContent } from "../../components/card";
 import { Input } from "../../components/input";
-import { authApi } from "../../services/voter.api"
+import { orgApi,authApi } from "../../services/voter.api"
 import { Delete } from "lucide-react";
+import { useVotingContext } from "../../context/VotingContext";
+import { OrgLogo } from "../../components/orgLogo";
 
 export const EnterTheIdNumber = (): JSX.Element => {
   const [idNumber, setIdNumber] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { setElectionMode } = useVotingContext();
+
   const navigate = useNavigate();
 
   // --- Keypad Logic ---
@@ -29,28 +33,40 @@ export const EnterTheIdNumber = (): JSX.Element => {
   };
 
   const handleSubmit = async () => {
-    if (!idNumber.trim()) {
-      setError("يرجى إدخال رقم الهوية");
-      return;
-    }
+  if (!idNumber.trim()) {
+    setError("يرجى إدخال رقم الهوية");
+    return;
+  }
 
-    if (!/^\d{9}$/.test(idNumber)) {
-      setError("رقم الهوية يجب أن يكون 9 أرقام");
-      return;
-    }
+  if (!/^\d{9}$/.test(idNumber)) {
+    setError("رقم الهوية يجب أن يكون 9 أرقام");
+    return;
+  }
 
-    setIsLoading(true);
-    setError("");
+  setIsLoading(true);
+  setError("");
 
-    try {
-      await authApi.loginVoter(idNumber);
-      navigate("/voter/positions");
-    } catch (err) {
-      setError("حدث خطأ. يرجى المحاولة مرة أخرى");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  try {
+
+     await authApi.loginVoter(idNumber);
+    //const response = await authApi.loginVoter(idNumber);
+     const orgSettings = await orgApi.getElectionMode();
+  const electionMode = orgSettings.candidate_rule ?? "by_position";
+
+  setElectionMode(electionMode);
+
+  if (electionMode === "by_name") {
+    navigate("/voter/vote-by-name");
+  } else {
+    navigate("/voter/positions");
+  }
+
+} catch (err: any) {
+  setError(err.message || "حدث خطأ. يرجى المحاولة مرة أخرى");
+} finally {
+  setIsLoading(false);
+}
+};
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !isLoading) {
@@ -66,17 +82,13 @@ export const EnterTheIdNumber = (): JSX.Element => {
         src="/Gemini_image.png"
       />
 
-       <img
-            className="absolute top-4 right-4 w-[220px] h-[220px] object-cover mb-3"
-            alt="logo"
-              src="/logo.png"
-          />
+       <OrgLogo className="absolute top-4 right-4 w-[220px] h-[220px] object-contain" />
 
-          <img
+          {/* <img
             className="absolute top-4 left-9 w-[190px] h-[190px] object-cover mb-3"
             alt="logo"
               src="/slocan.png"
-          />
+          /> */}
 
       <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-[600px] px-4">
         <div className="flex flex-col items-center w-full">

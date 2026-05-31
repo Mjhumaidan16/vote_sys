@@ -3,6 +3,8 @@ import { Home, Upload, User, Calendar, Phone, MapPin } from 'lucide-react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { adminApi } from '../../services/admin.api';
 
+const API_BASE = 'http://localhost:8080/api';
+
 interface CandidateFormData {
   full_name: string;
   position_name: string;
@@ -14,15 +16,15 @@ interface CandidateFormData {
   position_status: 'multiple' | 'single';
 }
 
-const positionOptions = [
-  { value: "رئيس مجلس الإدارة", label: "رئيس مجلس الإدارة" },
-  { value: "نائب رئيس مجلس الإدارة", label: "نائب رئيس مجلس الإدارة" },
-  { value: "أمين السر", label: "أمين السر" },
-  { value: "الأمين المالي", label: "الأمين المالي" },
-  { value:  "مدير المأتم", label: "مدير المأتم" },
-  { value: "منسق اللجان الفاعلة", label: "منسق اللجان الفاعلة" },
-  { value: "منسق اللجان الداعمة", label: "منسق اللجان الداعمة" },
-];
+// const positionOptions = [
+//   { value: "رئيس مجلس الإدارة", label: "رئيس مجلس الإدارة" },
+//   { value: "نائب رئيس مجلس الإدارة", label: "نائب رئيس مجلس الإدارة" },
+//   { value: "أمين السر", label: "أمين السر" },
+//   { value: "الأمين المالي", label: "الأمين المالي" },
+//   { value:  "مدير المأتم", label: "مدير المأتم" },
+//   { value: "منسق اللجان الفاعلة", label: "منسق اللجان الفاعلة" },
+//   { value: "منسق اللجان الداعمة", label: "منسق اللجان الداعمة" },
+// ];
 
 export const CreateCandidate = () => {
   const navigate = useNavigate();
@@ -42,9 +44,37 @@ export const CreateCandidate = () => {
     position_status: 'single'
   });
 
+  const [positions, setPositions] = useState<string[]>([]);
+  const [loadingPositions, setLoadingPositions] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEditMode);
   const [error, setError] = useState('');
+  const [candidateRule, setCandidateRule] = useState<'by_position' | 'by_name'>('by_position');
+
+
+
+
+    // Fetch positions from organization
+  useEffect(() => {
+    const fetchPositions = async () => {
+      try {
+        setLoadingPositions(true);
+        const res = await fetch(`${API_BASE}/organizations/`);
+        if (!res.ok) throw new Error('فشل في جلب المناصب');
+        const data = await res.json();
+        const org = data.organizations?.[0];
+        setPositions(org?.positions ?? []);
+        setCandidateRule(org?.candidate_rule ?? 'by_position');
+      } catch (err) {
+        console.error('Failed to load positions:', err);
+        setPositions([]);
+      } finally {
+        setLoadingPositions(false);
+      }
+    };
+    fetchPositions();
+  }, []);
+
 
   // 2. جلب البيانات وتحديث الـ Form مباشرة
   useEffect(() => {
@@ -170,25 +200,37 @@ export const CreateCandidate = () => {
                   />
                 </div>
 
-                {/* Position */}
+              
+                {/* Position — loaded from org */}
                 <div>
-                  <label className="block text-right text-gray-700 font-semibold mb-3 flex items-center gap-2">
+                  <label className="block text-right text-gray-700 font-semibold mb-3">
                     المُنصب
                   </label>
-                  <select
-                    name="position_name"
-                    value={formData.position_name}
-                    onChange={handleChange}
-                    className="w-full px-6 py-4 bg-white border border-gray-200 rounded-xl text-right focus:outline-none focus:ring-2 focus:ring-[#c9a677] focus:border-transparent"
-                    required
-                  >
-                    <option value="">اختر المنصب</option>
-                    {positionOptions.map(option => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+ 
+                  {loadingPositions ? (
+                    <div className="w-full px-6 py-4 bg-gray-50 border border-gray-200 rounded-xl text-right text-gray-400 text-sm">
+                      جاري تحميل المناصب...
+                    </div>
+                  ) : positions.length === 0 ? (
+                    <div className="w-full px-6 py-4 bg-amber-50 border border-amber-200 rounded-xl text-right text-amber-700 text-sm">
+                      لا توجد مناصب في المنظمة.
+                    </div>
+                  ) : (
+                    <select
+                      name="position_name"
+                      value={formData.position_name}
+                      onChange={handleChange}
+                      className="w-full px-6 py-4 bg-white border border-gray-200 rounded-xl text-right focus:outline-none focus:ring-2 focus:ring-[#c9a677] focus:border-transparent"
+                      required
+                    >
+                      <option value="">اختر المنصب</option>
+                      {positions.map(pos => (
+                        <option key={pos} value={pos}>
+                          {pos}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 {/* Qualifications */}
@@ -291,7 +333,7 @@ export const CreateCandidate = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={loading || !formData.full_name || !formData.position_name}
+                    disabled={loading || !formData.full_name || (candidateRule === 'by_position' && !formData.position_name)}
                     className="flex-1 bg-gradient-to-r from-[#d7b08e] to-[#c9a677] hover:from-[#c9a677] hover:to-[#b89560] text-white font-bold py-4 px-8 rounded-2xl transition-all shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? 'جاري الحفظ...' : (isEditMode ? 'تحديث المرشح' : 'إنشاء المرشح')}

@@ -3,9 +3,10 @@ import { AlertTriangle } from 'lucide-react';
 interface AgeWarningModalProps {
   isOpen: boolean;
   onClose: () => void;
+  minimumAge : number;
 }
 
-export default function AgeWarningModal({ isOpen, onClose }: AgeWarningModalProps) {
+export default function AgeWarningModal({ isOpen, onClose,  minimumAge }: AgeWarningModalProps) {
   if (!isOpen) return null;
 
   return (
@@ -23,9 +24,9 @@ export default function AgeWarningModal({ isOpen, onClose }: AgeWarningModalProp
 
           <h2 className="text-4xl font-bold text-gray-900">تنبيه هام!</h2>
 
-          <p className="text-2xl text-gray-700 leading-relaxed max-w-xl">
-            يرجى الإنتباه. لا يمكن إضافة المستخدم إذا كان عمره أقل من 18 عامًا، ولا يُسمح للمشرف بإكمال عملية الإضافة.
-          </p>
+        <p className="text-2xl text-gray-700 leading-relaxed max-w-xl">
+         يرجى الإنتباه. لا يمكن إضافة المستخدم إذا كان عمره أقل من {minimumAge} عامًا، ولا يُسمح للمشرف بإكمال عملية الإضافة.
+        </p>
 
           <button
             onClick={onClose}
