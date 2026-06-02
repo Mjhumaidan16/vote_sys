@@ -7,6 +7,7 @@ import { orgApi,authApi } from "../../services/voter.api"
 import { Delete } from "lucide-react";
 import { useVotingContext } from "../../context/VotingContext";
 import { OrgLogo } from "../../components/orgLogo";
+import '../theme.css'
 
 export const EnterTheIdNumber = (): JSX.Element => {
   const [idNumber, setIdNumber] = useState("");
@@ -75,12 +76,12 @@ export const EnterTheIdNumber = (): JSX.Element => {
   };
 
   return (
-    <div className="relative w-full min-h-screen bg-white overflow-hidden flex items-center justify-center">
-      <img
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+      {/* <img
         className="absolute inset-0 w-full h-full object-cover"
         alt="Gemini generated"
         src="/Gemini_image.png"
-      />
+      /> */}
 
        <OrgLogo className="absolute top-4 right-4 w-[220px] h-[220px] object-contain" />
 

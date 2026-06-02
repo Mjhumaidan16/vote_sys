@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, UserCheck, CheckCircle, BarChart3, Settings, Home, LogOut, Bell } from 'lucide-react';
+import { Users, UserCheck, CheckCircle, BarChart3, Settings, Home, LogOut } from 'lucide-react';
 import { adminApi, Candidate, SystemSettings } from '../../services/admin.api';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { useNavigate } from 'react-router-dom';

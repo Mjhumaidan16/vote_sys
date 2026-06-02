@@ -33,11 +33,11 @@ type Props = {
 };
 
 const STEPS = [
-  { id: 1, label: 'Organization', icon: Building2 },
-  { id: 2, label: 'Branding', icon: Palette },
-  { id: 3, label: 'Voting Rules', icon: Users },
-  { id: 4, label: 'Voters (Optional)', icon: Upload },
-  { id: 5, label: 'Complete', icon: CheckCircle },
+  { id: 1, label: 'المنظمة', icon: Building2 },
+  { id: 2, label: 'شكل الموقع', icon: Palette },
+  { id: 3, label: 'قوانين التصويت', icon: Users },
+  { id: 4, label: 'قوانين اضافيه', icon: Upload },
+  { id: 5, label: 'انتهاء', icon: CheckCircle },
 ];
 
 const API_BASE ='http://localhost:8080/api';
@@ -115,21 +115,31 @@ export function SetupWizard({ onComplete }: Props) {
       const worksheet = workbook.worksheets[0];
 
       const parsedVoters: VoterData[] = [];
+worksheet.eachRow((row, rowNumber) => {
+  if (rowNumber === 1) return; // skip header
 
-    worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return; // skip header
+  // Read all available cells
+  const cpr          = row.getCell(1).value;
+  const name         = row.getCell(2).value;
+  const col3         = String(row.getCell(3).value || '').trim();
+  const col4         = String(row.getCell(4).value || '').trim();
 
-      parsedVoters.push({
-        name: String(row.getCell(1).value || ''),
-        cpr: Number(row.getCell(2).value || ''),
-        phone: String(row.getCell(3).value || ''),
-        membership_status:
-          String(row.getCell(4).value || '').toLowerCase() === 'incomplete'
-            ? 'incomplete'
-            : 'full',
-   //     date_of_birth: String(row.getCell(5).value || ''),
-      });
-    });
+  // ✅ Auto-detect: if col3 looks like membership (Arabic), there's no phone column
+  const membershipKeywords = ['عضوية كاملة', 'عضوية ناقصة', 'full', 'incomplete'];
+  const col3IsMembership = membershipKeywords.some(k => col3.includes(k));
+
+  const phone      = col3IsMembership ? '' : col3;
+  const membership = col3IsMembership ? col3 : col4;
+
+  parsedVoters.push({
+    cpr: Number(cpr || 0),
+    name: String(name || '').trim(),
+    phone,
+    membership_status: membership === 'عضوية ناقصة' || membership === 'incomplete'
+      ? 'incomplete'
+      : 'full',
+  });
+});
 
     const validVoters = parsedVoters.filter(v => v.name);
 
@@ -372,13 +382,13 @@ export function SetupWizard({ onComplete }: Props) {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Report Background Image (Optional)</label>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">صوره لخلفبة الملفات (Optional)</label>
                 <div className="flex gap-2 items-end">
                   <div className="flex-1">
                     <label className="flex items-center justify-center w-full px-4 py-6 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                       <div className="text-center">
                         <Image size={24} className="mx-auto text-gray-400 mb-1" />
-                        <span className="text-sm text-gray-600">Click to upload background</span>
+                        <span className="text-sm text-gray-600">اضغط لرفغ المستند</span>
                         <span className="text-xs text-gray-400">JPG, PNG (max 5MB)</span>
                       </div>
                       <input
@@ -391,7 +401,7 @@ export function SetupWizard({ onComplete }: Props) {
                     </label>
                   </div>
                 </div>
-                {uploadLoading === 'report' && <p className="text-xs text-blue-600 mt-1">Processing...</p>}
+                {uploadLoading === 'report' && <p className="text-xs text-blue-600 mt-1">جاري مغالجة البينات...</p>}
               </div>
             </div>
           )}
@@ -536,16 +546,49 @@ export function SetupWizard({ onComplete }: Props) {
                 <h2 className="text-xl font-bold text-gray-900">Upload Voter Data (Optional)</h2>
                 <p className="text-gray-500 text-sm mt-1">You can add voters now or later from the admin panel</p>
               </div>
-
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-blue-900 mb-2">Excel File Format</h3>
-                <ul className="text-xs text-blue-800 space-y-1">
-                  <li>• <strong>name</strong> (required): Full name of voter</li>
-                  <li>• <strong>cpr</strong> (optional): CPR</li>
-                  <li>• <strong>phone</strong> (optional): Phone number</li>
-                  <li>• <strong>membership_status</strong> (optional): "full" or "incomplete"</li>
-                </ul>
-              </div>
+<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+  <h3 className="text-sm font-medium text-blue-900 mb-2">Excel File Format</h3>
+  <p className="text-xs text-blue-700 mb-3">The first row must be a header row. Columns must be in this order:</p>
+  <table className="w-full text-xs border-collapse">
+    <thead>
+      <tr className="bg-blue-100">
+        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Column</th>
+        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Field</th>
+        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Required</th>
+        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr className="bg-white">
+        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">A</td>
+        <td className="px-2 py-1.5 border border-blue-200 font-semibold">CPR</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">9-digit national ID number</td>
+      </tr>
+      <tr className="bg-blue-50">
+        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">B</td>
+        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Full Name</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Voter's full name in Arabic</td>
+      </tr>
+      <tr className="bg-white">
+        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">C</td>
+        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Phone</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Can be left empty or skipped entirely</td>
+      </tr>
+      <tr className="bg-blue-50">
+        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">D</td>
+        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Membership</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
+        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">عضوية كاملة / عضوية ناقصة — defaults to full if missing</td>
+      </tr>
+    </tbody>
+  </table>
+  <p className="text-xs text-blue-600 mt-3 flex items-center gap-1">
+    <span>💡</span> If your file has no phone column, the membership column can be placed in column C and will be detected automatically.
+  </p>
+</div>
 
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Upload Voters File</label>
@@ -570,7 +613,7 @@ export function SetupWizard({ onComplete }: Props) {
                 <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex items-start gap-3">
                   <CheckCircle className="text-emerald-600 flex-shrink-0 mt-0.5" size={20} />
                   <div>
-                    <h3 className="text-sm font-medium text-emerald-900">File uploaded successfully</h3>
+                    <h3 className="text-sm font-medium text-emerald-900">تم رفع الملف</h3>
                     <p className="text-xs text-emerald-700 mt-1">{voterCount} voters ready to be registered</p>
                   </div>
                 </div>
@@ -583,16 +626,16 @@ export function SetupWizard({ onComplete }: Props) {
                     <table className="w-full text-xs">
                       <thead className="bg-gray-50 sticky top-0 border-b border-gray-200">
                         <tr>
-                          <th className="px-4 py-2 text-left">Name</th>
                           <th className="px-4 py-2 text-left">cpr</th>
+                          <th className="px-4 py-2 text-left">Name</th>
                           <th className="px-4 py-2 text-left">Membership</th>
                         </tr>
                       </thead>
                       <tbody>
                         {voters.slice(0, 10).map((voter, idx) => (
                           <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                            <td className="px-4 py-2">{voter.name}</td>
                             <td className="px-4 py-2">{voter.cpr || '-'}</td>
+                             <td className="px-4 py-2">{voter.name}</td>
                             <td className="px-4 py-2">{voter.membership_status || 'full'}</td>
                           </tr>
                         ))}
