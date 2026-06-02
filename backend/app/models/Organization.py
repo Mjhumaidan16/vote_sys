@@ -13,6 +13,8 @@ class OrganizationCreate(BaseModel):
 
     positions: list[str] = []
 
+    voterCount: int
+
     logo_url: Optional[str] = None
 
     theme_color: str = "#1e40af"
@@ -41,6 +43,8 @@ class OrganizationUpdate(BaseModel):
 
     positions: Optional[list[str]] = None
 
+    voterCount: Optional[int] = None
+
     logo_url: Optional[str] = None
 
     theme_color: Optional[str] = None
@@ -63,6 +67,8 @@ class OrganizationResponse(BaseModel):
     id: Optional[PyObjectId] = Field(alias="_id", default=None)
 
     name: str
+
+    voterCount: Optional[int] = None
 
     logo_url: Optional[str] = None
 

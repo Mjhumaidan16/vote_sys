@@ -472,3 +472,14 @@ async def reset_organization(
     await db.admin.delete_many({})
     #await db.settings.delete_many({})
     return {"message": "تم حذف إعدادات المنظمة بنجاح"}
+
+@router.delete("/reset-election-data")
+async def reset_election_data(
+    db: Any = Depends(get_database),
+    current_admin: dict = Depends(get_admin)
+):
+    await db.voters.delete_many({})
+    await db.votes.delete_many({})
+    await db.candidates.delete_many({})
+
+    return {"message": "تم مسح جميع البيانات بنجاح"}

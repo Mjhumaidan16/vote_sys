@@ -18,6 +18,8 @@ type SetupData = {
   membershipRequired: boolean;
   allowIncomplete: boolean;
   positions: string[];
+  voterCount: number;
+  resetData: boolean;
 };
 
 type VoterData = {
@@ -65,6 +67,8 @@ export function SetupWizard({ onComplete }: Props) {
     membershipRequired: false,
     allowIncomplete: true,
     positions: [],
+    voterCount: 0,
+    resetData: false,
   });
 
   const [voters, setVoters] = useState<VoterData[]>([]);
@@ -149,6 +153,7 @@ worksheet.eachRow((row, rowNumber) => {
 
       setVoters(parsedVoters);
       setVoterCount(parsedVoters.length);
+      update({ voterCount: parsedVoters.length });
       setVoterUploadSuccess(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'فشل قراءة ملف الناخبين');
@@ -181,6 +186,7 @@ worksheet.eachRow((row, rowNumber) => {
       const orgPayload = {
         name: data.orgName,
         positions: data.positions,
+        voterCount: data.voterCount, 
         logo_url: data.logoUrl,
         theme_color: data.themeColor,
         theme_text_color: data.themeTextColor,
@@ -207,6 +213,18 @@ worksheet.eachRow((row, rowNumber) => {
 
       const org = await orgResponse.json();
       const orgId = org.id || org._id;
+
+      // After org is created, before uploading voters
+      if (data.resetData) {
+        try {
+          await fetch(`${API_BASE}/admin/reset-election-data`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+          });
+        } catch (e) {
+          console.warn('فشل مسح البيانات القديمة:', e);
+        }
+      }
 
       // 2. Upload voters if any were provided (optional step)
       if (voters.length > 0) {
@@ -409,12 +427,12 @@ worksheet.eachRow((row, rowNumber) => {
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Voting Rules & Positions</h2>
-                <p className="text-gray-500 text-sm mt-1">Configure eligibility and election positions</p>
+                 <h2 className="text-xl font-bold text-gray-900">قواعد التصويت والمناصب</h2>
+      <p className="text-gray-500 text-sm mt-1">قم بضبط معايير الأهلية ومناصب الانتخابات</p>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Minimum Voting Age</label>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">الحد الأدنى لسن التصويت</label>
                 <div className="flex items-center gap-3">
                   <input
                     type="number"
@@ -424,12 +442,12 @@ worksheet.eachRow((row, rowNumber) => {
                     onChange={e => update({ minAge: parseInt(e.target.value) || 0 })}
                     className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
-                  <span className="text-sm text-gray-600">years old (0 = no restriction)</span>
+                     <span className="text-sm text-gray-600">سنة (0 = بدون قيد)</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Candidate Selection Rule</label>
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">طريقة اختيار المرشحين</label>
                 <div className="space-y-3">
                   <label className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${data.candidateRule === 'by_position' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
                     <input
@@ -439,8 +457,8 @@ worksheet.eachRow((row, rowNumber) => {
                       className="mt-0.5"
                     />
                     <div>
-                      <div className="font-medium text-gray-900 text-sm">By Position</div>
-                      <div className="text-gray-500 text-xs mt-0.5">Voters see candidates grouped by their position. They vote per position.</div>
+                      <div className="font-medium text-gray-900 text-sm">حسب الاسم</div>
+                      <div className="text-gray-500 text-xs mt-0.5">يرى الناخب جميع المرشحين في قائمة واحدة بغض النظر عن مناصبهم.</div>
                     </div>
                   </label>
                   <label className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${data.candidateRule === 'by_name' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
@@ -451,8 +469,8 @@ worksheet.eachRow((row, rowNumber) => {
                       className="mt-0.5"
                     />
                                        <div>
-                      <div className="font-medium text-gray-900 text-sm">By Name</div>
-                      <div className="text-gray-500 text-xs mt-0.5">Voters see all candidates listed by name regardless of position.</div>
+                       <div className="font-medium text-gray-900 text-sm">حسب الاسم</div>
+                        <div className="text-gray-500 text-xs mt-0.5">يرى الناخب جميع المرشحين في قائمة واحدة بغض النظر عن مناصبهم.</div>
                     </div>
                   </label>
                 </div>
@@ -461,7 +479,7 @@ worksheet.eachRow((row, rowNumber) => {
               {data.candidateRule === 'by_name' && (
                 <div>
                   <label className="text-sm font-medium text-gray-700 mb-1 block">
-                    Maximum Candidates a Voter Can Select
+                       الحد الأقصى لعدد المرشحين الذين يمكن للناخب اختيارهم
                   </label>
                   <div className="flex items-center gap-3">
                     <input
@@ -471,10 +489,10 @@ worksheet.eachRow((row, rowNumber) => {
                       onChange={e => update({ maxSelections: parseInt(e.target.value) || 1 })}
                       className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
-                    <span className="text-sm text-gray-600">candidate(s) per voter</span>
+                    <span className="text-sm text-gray-600">مرشح لكل ناخب</span>
                   </div>
                   <p className="text-xs text-gray-400 mt-1">
-                    Voters will not be able to submit if they select more than this number.
+                    لن يتمكن الناخب من تسليم تصويته إذا تجاوز هذا العدد.
                   </p>
                 </div>
               )}
@@ -482,17 +500,17 @@ worksheet.eachRow((row, rowNumber) => {
 
               {data.candidateRule === 'by_position' && (
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Election Positions</label>
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">مناصب الانتخابات</label>
                   <div className="flex gap-2 mb-3">
                     <input
                       type="text"
                       value={positionInput}
                       onChange={e => setPositionInput(e.target.value)}
                       onKeyPress={e => e.key === 'Enter' && addPosition()}
-                      placeholder="e.g., Chairman, Secretary"
+                      placeholder="مثال: رئيس مجلس الإدارة، أمين السر"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
-                    <Button onClick={addPosition} variant="outline" size="sm">Add</Button>
+                    <Button onClick={addPosition} variant="outline" size="sm">إضافة</Button>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {data.positions.map(pos => (
@@ -519,8 +537,8 @@ worksheet.eachRow((row, rowNumber) => {
                     className="rounded"
                   />
                   <div>
-                    <div className="text-sm font-medium text-gray-900">Require Full Membership</div>
-                    <div className="text-xs text-gray-500">Only full members can vote</div>
+                    <div className="text-sm font-medium text-gray-900">اشتراط العضوية الكاملة</div>
+                    <div className="text-xs text-gray-500">يُسمح فقط للأعضاء ذوي العضوية الكاملة بالتصويت</div>
                   </div>
                 </label>
                 <label className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-gray-50 cursor-pointer">
@@ -532,8 +550,9 @@ worksheet.eachRow((row, rowNumber) => {
                     className="rounded"
                   />
                   <div>
-                    <div className={`text-sm font-medium ${data.membershipRequired ? 'text-gray-400' : 'text-gray-900'}`}>Allow Incomplete Members</div>
-                    <div className="text-xs text-gray-500">Also allow members with incomplete status</div>
+                    <div className={`text-sm font-medium ${data.membershipRequired ? 'text-gray-400' : 'text-gray-900'}`}>  السماح للأعضاء ذوي العضوية الناقصة
+                  </div>
+                    <div className="text-xs text-gray-500">السماح أيضاً للأعضاء الذين لديهم عضوية ناقصة بالتصويت</div>
                   </div>
                 </label>
               </div>
@@ -543,59 +562,66 @@ worksheet.eachRow((row, rowNumber) => {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Upload Voter Data (Optional)</h2>
-                <p className="text-gray-500 text-sm mt-1">You can add voters now or later from the admin panel</p>
+                  <h2 className="text-xl font-bold text-gray-900">رفع بيانات الناخبين (اختياري)</h2>
+                  <p className="text-gray-500 text-sm mt-1">يمكنك إضافة الناخبين الآن أو لاحقاً من لوحة التحكم</p>
+                </div>
+
+                <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <AlertCircle size={16} className="text-amber-600 flex-shrink-0" />
+                  <p className="text-xs text-amber-700">هذه الخطوة اختيارية. يمكنك إضافة الناخبين لاحقاً من لوحة التحكم.</p>
+                </div>
+
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h3 className="text-sm font-medium text-blue-900 mb-2">صيغة ملف الإكسل</h3>
+      <p className="text-xs text-blue-700 mb-3">يجب أن يكون الصف الأول صف عناوين. يجب أن تكون الأعمدة بهذا الترتيب:</p>
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-blue-100">
+                      <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Column</th>
+                      <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Field</th>
+                      <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Required</th>
+                      <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="bg-white">
+                      <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">A</td>
+                      <td className="px-2 py-1.5 border border-blue-200 font-semibold">CPR</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-blue-700">9-digit national ID number</td>
+                    </tr>
+                    <tr className="bg-blue-50">
+                      <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">B</td>
+                      <td className="px-2 py-1.5 border border-blue-200 font-semibold">Full Name</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Voter's full name in Arabic</td>
+                    </tr>
+                    <tr className="bg-white">
+                      <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">C</td>
+                      <td className="px-2 py-1.5 border border-blue-200 font-semibold">Phone</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Can be left empty or skipped entirely</td>
+                    </tr>
+                    <tr className="bg-blue-50">
+                      <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">D</td>
+                      <td className="px-2 py-1.5 border border-blue-200 font-semibold">Membership</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
+                      <td className="px-2 py-1.5 border border-blue-200 text-blue-700">عضوية كاملة / عضوية ناقصة — defaults to full if missing</td>
+                    </tr>
+                  </tbody>
+                </table>
+                   <p className="text-xs text-blue-600 mt-3 flex items-center gap-1" dir="rtl">
+                      <span>💡</span> إذا لم يكن ملفك يحتوي على عمود الجوال، يمكن وضع نوع العضوية في العمود C وسيتم التعرف عليه تلقائياً.
+                </p>
               </div>
-<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-  <h3 className="text-sm font-medium text-blue-900 mb-2">Excel File Format</h3>
-  <p className="text-xs text-blue-700 mb-3">The first row must be a header row. Columns must be in this order:</p>
-  <table className="w-full text-xs border-collapse">
-    <thead>
-      <tr className="bg-blue-100">
-        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Column</th>
-        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Field</th>
-        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Required</th>
-        <th className="text-left px-2 py-1.5 text-blue-900 font-semibold border border-blue-200">Notes</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr className="bg-white">
-        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">A</td>
-        <td className="px-2 py-1.5 border border-blue-200 font-semibold">CPR</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">9-digit national ID number</td>
-      </tr>
-      <tr className="bg-blue-50">
-        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">B</td>
-        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Full Name</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-green-700 font-medium">Required</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Voter's full name in Arabic</td>
-      </tr>
-      <tr className="bg-white">
-        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">C</td>
-        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Phone</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">Can be left empty or skipped entirely</td>
-      </tr>
-      <tr className="bg-blue-50">
-        <td className="px-2 py-1.5 border border-blue-200 font-mono font-bold text-blue-700">D</td>
-        <td className="px-2 py-1.5 border border-blue-200 font-semibold">Membership</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-gray-500">Optional</td>
-        <td className="px-2 py-1.5 border border-blue-200 text-blue-700">عضوية كاملة / عضوية ناقصة — defaults to full if missing</td>
-      </tr>
-    </tbody>
-  </table>
-  <p className="text-xs text-blue-600 mt-3 flex items-center gap-1">
-    <span>💡</span> If your file has no phone column, the membership column can be placed in column C and will be detected automatically.
-  </p>
-</div>
 
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Upload Voters File</label>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">رفع ملف الناخبين</label>
                 <label className="flex items-center justify-center w-full px-4 py-8 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <div className="text-center">
                     <Upload size={32} className="mx-auto text-gray-400 mb-2" />
-                    <span className="text-sm text-gray-600">Click to upload voters</span>
+                    <span className="text-sm text-gray-600">اضغط لرفع ملف الناخبين</span>
                     <span className="text-xs text-gray-400">Excel .xlsx, .xls or .csv file</span>
                   </div>
                   <input
@@ -606,29 +632,29 @@ worksheet.eachRow((row, rowNumber) => {
                     disabled={uploadLoading === 'voters'}
                   />
                 </label>
-                {uploadLoading === 'voters' && <p className="text-xs text-blue-600 mt-2">Processing file...</p>}
+                  {uploadLoading === 'voters' && <p className="text-xs text-blue-600 mt-2">جاري معالجة الملف...</p>}
               </div>
 
               {voterUploadSuccess && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex items-start gap-3">
                   <CheckCircle className="text-emerald-600 flex-shrink-0 mt-0.5" size={20} />
                   <div>
-                    <h3 className="text-sm font-medium text-emerald-900">تم رفع الملف</h3>
-                    <p className="text-xs text-emerald-700 mt-1">{voterCount} voters ready to be registered</p>
+                   <h3 className="text-sm font-medium text-emerald-900">تم رفع الملف بنجاح</h3>
+                    <p className="text-xs text-emerald-700 mt-1">تم تحميل {voterCount} ناخب وهم جاهزون للتسجيل</p>
                   </div>
                 </div>
               )}
 
               {voters.length > 0 && (
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Voter Preview (First 10)</label>
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">معاينة الناخبين (أول 10)</label>
                   <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-lg">
                     <table className="w-full text-xs">
                       <thead className="bg-gray-50 sticky top-0 border-b border-gray-200">
                         <tr>
-                          <th className="px-4 py-2 text-left">cpr</th>
-                          <th className="px-4 py-2 text-left">Name</th>
-                          <th className="px-4 py-2 text-left">Membership</th>
+                         <th className="px-4 py-2">رقم الهوية</th>
+                         <th className="px-4 py-2">الاسم</th>
+                          <th className="px-4 py-2">نوع العضوية</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -644,17 +670,33 @@ worksheet.eachRow((row, rowNumber) => {
                   </div>
                   {voters.length > 10 && (
                     <p className="text-xs text-gray-500 mt-2">
-                      Showing 10 of {voters.length} voters
+                       عرض 10 من أصل {voters.length} ناخب
                     </p>
                   )}
                 </div>
               )}
 
-              <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                <AlertCircle size={16} className="text-amber-600 flex-shrink-0" />
-                <p className="text-xs text-amber-700">This step is optional. You can add voters later from the admin panel.</p>
+              
+              <label className="flex items-start gap-3 p-4 rounded-xl border-2 border-amber-200 bg-amber-50 cursor-pointer hover:bg-amber-100 transition-colors">
+              <input
+                type="checkbox"
+                checked={data.resetData}
+                onChange={e => update({ resetData: e.target.checked })}
+                className="rounded mt-0.5 accent-amber-600"
+              />
+              <div>
+                <div className="text-sm font-semibold text-amber-900 flex items-center gap-2">
+                  <AlertCircle size={14} className="text-amber-600" />
+                  مسح البيانات القديمة
+                </div>
+                <div className="text-xs text-amber-700 mt-1">
+                  سيتم حذف جميع الناخبين، الأصوات، والمرشحين المسجلين مسبقاً قبل رفع البيانات الجديدة.
+                </div>
               </div>
+            </label>
             </div>
+
+            
           )}
 
           {step === 5 && (

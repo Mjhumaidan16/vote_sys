@@ -3,6 +3,7 @@ const API_BASE = 'http://localhost:8080/api';
 export interface OrganizationPayload {
   name: string;
   positions: string[];
+  voterCount: Number;
   logo_url: string;
   theme_color: string;
   theme_text_color: string;

@@ -26,6 +26,7 @@ async def get_organizations(
             "id": str(org["_id"]),
             "name": org.get("name"),
             "positions": org.get("positions", []),
+            "voterCount": org.get("voterCount"),
             "logo_url": org.get("logo_url"),
             "theme_color": org.get("theme_color"),
             "theme_text_color": org.get("theme_text_color"),
@@ -156,6 +157,8 @@ async def create_organization(
         "name": payload.name,
 
         "positions": payload.positions,
+
+        "voterCount" : payload.voterCount,
 
         "logo_url": payload.logo_url,
 
